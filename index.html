@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Links &amp; Visit Matrix</title>
+
+  <!-- Google Font: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060813',
+            panel: '#0d1224',
+            neonCyan: '#00f0ff',
+            neonViolet: '#9d4edd',
+            neonRose: '#ff2a85',
+            neonAmber: '#ffb703',
+            neonEmerald: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-primary: #060813;
+      --bg-surface: rgba(13, 18, 36, 0.82);
+      --border-glow: rgba(0, 240, 255, 0.24);
+      --accent-cyan: #00f0ff;
+      --accent-violet: #9d4edd;
+      --accent-rose: #ff2a85;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-primary);
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.08), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(157, 78, 221, 0.10), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(255, 42, 133, 0.07), transparent 45%),
+        linear-gradient(to bottom, #050711, #090d1c);
+    }
+
+    /* Full-viewport interactive Lusis & Fireworks Canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Glass panels & neon borders */
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glow);
+      border-radius: 1rem;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-title {
+      background: linear-gradient(90deg, #00f0ff 0%, #c084fc 52%, #ff2a85 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .cyber-btn {
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      border-radius: 0.75rem;
+    }
+
+    .cyber-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .cyber-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+    }
+
+    .glow-violet {
+      box-shadow: 0 0 18px rgba(157, 78, 221, 0.28);
+    }
+
+    /* VR 3D Perspective Stage */
+    .vr-stage {
+      perspective: 1400px;
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out;
+    }
+
+    .vr-active .vr-card-3d {
+      transform: rotateX(var(--vr-rx, 4deg)) rotateY(var(--vr-ry, -4deg)) translateZ(12px);
+      transition: transform 0.15s ease-out, box-shadow 0.25s ease;
+      box-shadow: 0 22px 45px rgba(0, 240, 255, 0.14), 0 0 0 1px rgba(0, 240, 255, 0.32);
+    }
+
+    .vr-grid-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+    }
+
+    body.vr-mode .vr-grid-overlay {
+      display: block;
+    }
+
+    /* Table rows & responsive polish */
+    .link-row {
+      transition: background-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .link-row:hover {
+      background-color: rgba(0, 240, 255, 0.06) !important;
+    }
+
+    .url-truncate {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+
+    @media (max-width: 768px) {
+      .url-truncate {
+        max-width: 190px;
+      }
+    }
+
+    /* Modal Backdrop & Shake Animation */
+    #gateBackdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 14, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 1050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    #gateBackdrop.active {
+      display: flex;
+      animation: fadeInBackdrop 0.16s ease-out;
+    }
+
+    @keyframes fadeInBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake-box {
+      animation: shakeError 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Toast container */
+    #toastStack {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-width: min(92vw, 390px);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.28);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400/30 selection:text-cyan-200">
+  <!-- VR Grid Overlay -->
+  <div class="vr-grid-overlay" aria-hidden="true"></div>
+
+  <!-- Lusis Sparkler & Fireworks Canvas -->
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- Responsive Navigation Bar (Bootstrap + Tailwind) -->
+  <nav class="navbar navbar-expand-lg sticky-top glass-panel border-0 border-bottom border-cyan-400/20 px-3 px-lg-4 py-2.5 z-40 rounded-0">
+    <div class="container-fluid max-w-7xl mx-auto">
+      <a class="navbar-brand d-flex align-items-center gap-2.5 text-decoration-none m-0" href="#top">
+        <span class="d-inline-flex align-items-center justify-content-center w-10 h-10 rounded-xl bg-cyan-400/10 border border-cyan-400/40 text-cyan-300 shadow-sm">
+          <!-- Inline SVG Brand Icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M3.6 9h16.8"></path>
+            <path d="M3.6 15h16.8"></path>
+            <path d="M12 3a14.5 14.5 0 0 0 0 18"></path>
+            <path d="M12 3a14.5 14.5 0 0 1 0 18"></path>
+          </svg>
+        </span>
+        <div>
+          <span class="fw-bold fs-6 fs-md-5 neon-title d-block leading-tight">FAMILY LINKS MATRIX</span>
+          <span class="text-[11px] font-mono text-slate-400 tracking-wider">INTERACTIVE VISIT &amp; PROOF HUB</span>
+        </div>
+      </a>
+
+      <button class="navbar-toggler border border-cyan-400/30 text-cyan-300 p-2 rounded-lg" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="collapse navbar-collapse mt-3 mt-lg-0" id="mainNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1.5 font-mono text-xs">
+          <li class="nav-item">
+            <button type="button" id="navBtnDirectory" onclick="switchTab('directory')" class="nav-link px-3 py-2 rounded-lg text-cyan-300 bg-cyan-400/15 border border-cyan-400/30 fw-semibold">
+              Links Table
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" id="navBtnHistory" onclick="handleProtectedTabRequest('history')" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-cyan-200 hover:bg-white/5 border border-transparent">
+              Visit History
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" id="navBtnProof" onclick="handleProtectedTabRequest('proof')" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-amber-200 hover:bg-white/5 border border-transparent">
+              Permanent Proof
+            </button>
+          </li>
+        </ul>
+
+        <!-- Interactive Control Toggles: VR, AI Voice, SFX, Ambient, Session Lock -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" id="btnToggleVR" onclick="toggleVRMode()" class="cyber-btn btn btn-sm px-3 py-2 bg-violet-500/15 text-violet-200 border border-violet-400/40 font-mono text-xs d-flex align-items-center gap-1.5" title="Toggle VR 3D Spatial View">
+            <span class="w-2 h-2 rounded-full bg-violet-400" id="vrDot"></span>
+            <span>VR Mode</span>
+          </button>
+
+          <button type="button" id="btnToggleVoice" onclick="toggleAIVoice()" class="cyber-btn btn btn-sm px-3 py-2 bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 font-mono text-xs d-flex align-items-center gap-1.5" title="Toggle AI Voice Narration">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <span id="voiceLabel">AI Voice: ON</span>
+          </button>
+
+          <button type="button" id="btnToggleSFX" onclick="toggleSFX()" class="cyber-btn btn btn-sm px-3 py-2 bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 font-mono text-xs d-flex align-items-center gap-1.5" title="Toggle Sound Effects & Lusis Audio">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span id="sfxLabel">SFX: ON</span>
+          </button>
+
+          <button type="button" id="btnToggleAmbient" onclick="toggleAmbientAudio()" class="cyber-btn btn btn-sm px-3 py-2 bg-slate-800/80 text-slate-300 border border-slate-600/50 font-mono text-xs d-flex align-items-center gap-1.5" title="Toggle Ambient Synth Pad">
+            <span id="ambientLabel">Ambient: OFF</span>
+          </button>
+
+          <button type="button" id="btnSessionStatus" onclick="handleSessionButtonClick()" class="cyber-btn btn btn-sm px-3 py-2 bg-rose-500/15 text-rose-200 border border-rose-400/40 font-mono text-xs d-flex align-items-center gap-1.5">
+            <svg id="lockIconSvg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span id="sessionStatusText">LOCKED</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Application Wrapper -->
+  <main id="top" class="container-fluid max-w-7xl mx-auto px-3 px-sm-4 py-4 py-md-5 relative z-10">
+
+    <!-- Hero & Live Telemetry Banner -->
+    <section class="glass-panel p-4 p-md-5 mb-4 vr-stage vr-card-3d">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-8">
+          <div class="d-inline-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="badge rounded-pill bg-cyan-400/15 text-cyan-300 border border-cyan-400/40 font-mono px-3 py-1.5 text-xs">
+              PRIMARY TARGET ACTIVE
+            </span>
+            <span id="liveClockBadge" class="badge rounded-pill bg-slate-800/90 text-slate-200 border border-slate-600/50 font-mono px-3 py-1.5 text-xs">
+              SYNCING REAL-TIME CLOCK...
+            </span>
+            <span id="networkBadge" class="badge rounded-pill bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-mono px-3 py-1.5 text-xs">
+              ONLINE
+            </span>
+          </div>
+
+          <h1 class="fw-extrabold fs-2 fs-md-1 mb-2 leading-tight">
+            Family Links &amp; <span class="neon-title">Interactive Visit Table</span>
+          </h1>
+          <p class="text-slate-300 text-sm md:text-base mb-4 max-w-3xl">
+            Explore your primary <span class="text-cyan-300 font-mono">glbgpt.com/order</span> destination and related family link nodes in a responsive 2D/VR table. Click links to visit, speak descriptions with AI voice, and keep a persistent timestamped log of visits and permanent proof records.
+          </p>
+
+          <!-- Primary Target Direct Quick-Action Bar -->
+          <div class="p-3 rounded-xl bg-slate-950/75 border border-cyan-400/30 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-mono text-cyan-300 uppercase tracking-wider mb-1">Primary Family Link Target</div>
+              <a
+                id="primaryTargetLink"
+                href="https://www.glbgpt.com/order?visit=googlem&gad_source=2&gad_campaignid=23411332210&gclid=Cj0KCQiA5snYBhDCARIsAAfbTj6E0atAaXL00M4VWSI4QC0xL2yrs3beFrtqiNqpX9UrA35Mx7SX7LoaAgCREALw_wcB"
+                target="_blank"
+                rel="noopener noreferrer"
+                onclick="recordDirectLinkVisit('primary-glbgpt')"
+                class="font-mono text-xs sm:text-sm text-cyan-200 hover:text-white underline decoration-cyan-400/50 break-all"
+              >
+                https://www.glbgpt.com/order?visit=googlem&amp;gad_source=2&amp;gad_campaignid=23411332210&amp;gclid=Cj0KCQiA5snYBhDCARIsAAfbTj6E0atAaXL00M4VWSI4QC0xL2yrs3beFrtqiNqpX9UrA35Mx7SX7LoaAgCREALw_wcB
+              </a>
+            </div>
+            <div class="d-flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="launchLinkWithLog('primary-glbgpt')" class="cyber-btn btn btn-sm px-3 py-2 bg-cyan-400 text-slate-950 fw-bold font-mono text-xs glow-cyan">
+                Visit &amp; Log Link
+              </button>
+              <button type="button" onclick="speakLinkSummary('primary-glbgpt')" class="cyber-btn btn btn-sm px-3 py-2 bg-violet-500/20 text-violet-200 border border-violet-400/40 font-mono text-xs">
+                Speak Info
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Counters Card -->
+        <div class="col-lg-4">
+          <div class="row g-2.5">
+            <div class="col-6">
+              <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-700/70 h-100">
+                <div class="text-[11px] font-mono text-slate-400">FAMILY NODES</div>
+                <div id="statTotalNodes" class="fs-3 fw-bold text-cyan-300 font-mono mt-1">6</div>
+                <div class="text-[11px] text-slate-400">Active table entries</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-700/70 h-100">
+                <div class="text-[11px] font-mono text-slate-400">HISTORY LOGS</div>
+                <div id="statHistoryCount" class="fs-3 fw-bold text-violet-300 font-mono mt-1">0</div>
+                <div class="text-[11px] text-slate-400">Local saved visits</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-700/70 h-100">
+                <div class="text-[11px] font-mono text-slate-400">PROOF VAULT</div>
+                <div id="statProofCount" class="fs-3 fw-bold text-amber-300 font-mono mt-1">0</div>
+                <div class="text-[11px] text-slate-400">Permanent records</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-700/70 h-100">
+                <div class="text-[11px] font-mono text-slate-400">LUSIS BURST</div>
+                <button type="button" onclick="triggerManualFireworksBurst()" class="cyber-btn btn btn-sm w-100 mt-1.5 py-1.5 bg-rose-500/20 text-rose-200 border border-rose-400/40 font-mono text-xs">
+                  Launch BOOM
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 1: Interactive Family Links Table -->
+    <section id="sectionDirectory" class="glass-panel p-4 p-md-5 mb-4 vr-stage vr-card-3d">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <h2 class="h4 fw-bold text-white mb-1 d-flex align-items-center gap-2">
+            <span>Interactive Family Links Table</span>
+            <span id="vrBadgeIndicator" class="badge bg-violet-500/20 text-violet-200 border border-violet-400/40 font-mono text-xs d-none">VR 3D ACTIVE</span>
+          </h2>
+          <p class="text-slate-400 text-xs sm:text-sm mb-0">
+            Search, filter by family cluster, click any URL directly, or trigger gated history/vault actions.
+          </p>
+        </div>
+
+        <!-- Add Custom Family Link Quick Modal / Inline Toggle -->
+        <button type="button" onclick="toggleAddLinkForm()" class="cyber-btn btn btn-sm px-3 py-2 bg-cyan-400/15 text-cyan-200 border border-cyan-400/40 font-mono text-xs align-self-start align-self-md-auto">
+          + Add Family Link
+        </button>
+      </div>
+
+      <!-- Optional Add Link Drawer -->
+      <div id="addLinkDrawer" class="d-none mb-4 p-3 p-md-4 rounded-xl bg-slate-950/80 border border-cyan-400/30">
+        <div class="row g-2.5 align-items-end">
+          <div class="col-md-3">
+            <label for="newLinkTitle" class="form-label font-mono text-xs text-slate-300 mb-1">Link Label</label>
+            <input type="text" id="newLinkTitle" class="form-control form-control-sm bg-slate-900 text-white border-slate-700 font-mono" placeholder="e.g. Family Portal Node" />
+          </div>
+          <div class="col-md-5">
+            <label for="newLinkUrl" class="form-label font-mono text-xs text-slate-300 mb-1">Destination URL (https://...)</label>
+            <input type="url" id="newLinkUrl" class="form-control form-control-sm bg-slate-900 text-white border-slate-700 font-mono" placeholder="https://example.com/family" />
+          </div>
+          <div class="col-md-2">
+            <label for="newLinkCategory" class="form-label font-mono text-xs text-slate-300 mb-1">Category</label>
+            <select id="newLinkCategory" class="form-select form-select-sm bg-slate-900 text-white border-slate-700 font-mono">
+              <option value="Primary Order">Primary Order</option>
+              <option value="Family Hub">Family Hub</option>
+              <option value="Campaign Flow">Campaign Flow</option>
+              <option value="Archive Node">Archive Node</option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex gap-2">
+            <button type="button" onclick="addCustomFamilyLink()" class="cyber-btn btn btn-sm btn-info w-100 fw-bold font-mono text-xs text-slate-950">
+              Save Node
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-7">
+          <div class="input-group">
+            <span class="input-group-text bg-slate-900/90 border-slate-700 text-cyan-300">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="searchInput"
+              oninput="renderLinksTable()"
+              class="form-control bg-slate-900/90 border-slate-700 text-white font-mono text-sm"
+              placeholder="Search family links by title, category, or URL..."
+            />
+          </div>
+        </div>
+        <div class="col-md-5">
+          <div class="d-flex flex-wrap gap-1.5" id="categoryFilterGroup">
+            <button type="button" data-cat="ALL" onclick="setCategoryFilter('ALL')" class="cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 fw-bold font-mono text-xs">
+              All
+            </button>
+            <button type="button" data-cat="Primary Order" onclick="setCategoryFilter('Primary Order')" class="cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs">
+              Primary Order
+            </button>
+            <button type="button" data-cat="Family Hub" onclick="setCategoryFilter('Family Hub')" class="cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs">
+              Family Hub
+            </button>
+            <button type="button" data-cat="Campaign Flow" onclick="setCategoryFilter('Campaign Flow')" class="cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs">
+              Campaign Flow
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Table Container -->
+      <div class="table-responsive rounded-xl border border-slate-800 custom-scrollbar">
+        <table class="table table-dark table-hover align-middle mb-0 text-sm">
+          <thead class="bg-slate-950/90 text-cyan-300 font-mono text-xs uppercase border-bottom border-slate-800">
+            <tr>
+              <th scope="col" class="py-3 px-3">#</th>
+              <th scope="col" class="py-3 px-3">Family Link Node</th>
+              <th scope="col" class="py-3 px-3">Category</th>
+              <th scope="col" class="py-3 px-3">Destination URL</th>
+              <th scope="col" class="py-3 px-3 text-end">Interactive Actions</th>
+            </tr>
+          </thead>
+          <tbody id="linksTableBody" class="divide-y divide-slate-800/80">
+            <!-- Dynamically populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- View 2: Protected Visit History (Unlocked via Auth Gate) -->
+    <section id="sectionHistory" class="d-none glass-panel p-4 p-md-5 mb-4 vr-stage vr-card-3d border-cyan-400/40">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <div class="d-inline-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-mono text-xs">AUTHORIZED SESSION</span>
+            <span class="badge bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-mono text-xs">LOCAL PERSISTENT</span>
+          </div>
+          <h2 class="h4 fw-bold text-white mb-1">Visited Family Links History</h2>
+          <p class="text-slate-400 text-xs sm:text-sm mb-0">
+            Real-time timestamped visits saved locally across reloads. Moving an entry to Permanent Proof removes it from active history while keeping an immutable record in the Proof Vault.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" onclick="openGateModal('proof', null, 'switch-proof')" class="cyber-btn btn btn-sm px-3 py-2 bg-amber-500/20 text-amber-200 border border-amber-400/40 font-mono text-xs">
+            View Permanent Proof Vault
+          </button>
+          <button type="button" onclick="lockAuthorizedSession()" class="cyber-btn btn btn-sm px-3 py-2 bg-rose-500/20 text-rose-200 border border-rose-400/40 font-mono text-xs">
+            Lock Session
+          </button>
+        </div>
+      </div>
+
+      <div id="historyListContainer" class="d-flex flex-column gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- View 3: Permanent Proof / Evidence Vault (Unlocked via Auth Gate) -->
+    <section id="sectionProof" class="d-none glass-panel p-4 p-md-5 mb-4 vr-stage vr-card-3d border-amber-400/40">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <div class="d-inline-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-amber-500/20 text-amber-200 border border-amber-400/40 font-mono text-xs">PERMANENT PROOF / EVIDENCE</span>
+            <span class="badge bg-rose-500/20 text-rose-200 border border-rose-400/40 font-mono text-xs">IMMUTABLE ARCHIVE</span>
+          </div>
+          <h2 class="h4 fw-bold text-white mb-1">Permanent Visit Proof Archive</h2>
+          <p class="text-slate-400 text-xs sm:text-sm mb-0">
+            Links moved/cleared from active Visit History remain preserved here permanently with their original real-time visit stamp and archive stamp so you always have proof.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" onclick="switchTab('history')" class="cyber-btn btn btn-sm px-3 py-2 bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-mono text-xs">
+            Back to Visit History
+          </button>
+          <button type="button" onclick="lockAuthorizedSession()" class="cyber-btn btn btn-sm px-3 py-2 bg-rose-500/20 text-rose-200 border border-rose-400/40 font-mono text-xs">
+            Lock Session
+          </button>
+        </div>
+      </div>
+
+      <div id="proofListContainer" class="d-flex flex-column gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="glass-panel px-4 py-3 text-center text-slate-400 font-mono text-xs d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+      <span>Family Links &amp; Visit Matrix &bull; Real-Time Local Persistence</span>
+      <span>Click outside modal backdrop to dismiss with BOOM &amp; Lusis sparklers</span>
+    </footer>
+  </main>
+
+  <!-- Password Gate Dialog Box (Backdrop click dismisses with BOOM + Lusis animation) -->
+  <div id="gateBackdrop" role="dialog" aria-modal="true" aria-labelledby="gateModalTitle" onclick="handleBackdropClick(event)">
+    <div id="gateModalCard" class="glass-panel p-4 p-md-5 w-100 border-cyan-400/50 shadow-2xl position-relative" style="max-width: 450px;" onclick="event.stopPropagation()">
+      <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+        <div>
+          <span class="badge bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 font-mono text-[11px] mb-2 d-inline-block">
+            ACCESS VERIFICATION
+          </span>
+          <h3 id="gateModalTitle" class="h5 fw-bold text-white mb-1">Enter Access Key</h3>
+          <p id="gateModalSubtitle" class="text-slate-400 text-xs mb-0">
+            Authentication required to access history records, delete from history into permanent proof, or unlock vault controls.
+          </p>
+        </div>
+        <button type="button" onclick="dismissGateWithBoom()" class="btn btn-sm text-slate-400 hover:text-white p-1" aria-label="Close dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="gateForm" onsubmit="submitGatePassword(event)" class="mt-3">
+        <label for="gatePasswordInput" class="form-label font-mono text-xs text-cyan-200 mb-1.5">Passkey</label>
+        <input
+          type="password"
+          id="gatePasswordInput"
+          autocomplete="off"
+          required
+          class="form-control bg-slate-950/90 text-white border-slate-700 focus:border-cyan-400 font-mono py-2.5 px-3 mb-2"
+          placeholder="Enter passkey..."
+        />
+        <div id="gateErrorText" class="text-rose-400 font-mono text-xs mb-3 d-none">
+          Invalid passkey. Access and deletion remain blocked.
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+          <button type="submit" id="gateSubmitBtn" class="cyber-btn btn btn-info fw-bold font-mono text-xs py-2.5 px-4 text-slate-950 flex-grow-1">
+            Verify &amp; Proceed
+          </button>
+          <button type="button" onclick="dismissGateWithBoom()" class="cyber-btn btn btn-outline-secondary font-mono text-xs py-2.5 px-3 text-slate-300">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastStack" aria-live="polite"></div>
+
+  <!-- Bootstrap 5.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+  <script>
+    /* =========================================================================
+       1. APPLICATION STATE & STORAGE KEYS
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      CUSTOM_LINKS: 'flvm_custom_links_v1',
+      HISTORY: 'flvm_visit_history_v1',
+      PROOF_VAULT: 'flvm_permanent_proof_v1',
+      PERMANENT_SNAPSHOT: 'flvm_permanent_local_snapshot_v2',
+    };
+
+    const IDB_CONFIG = {
+      DB_NAME: 'FamilyLinksPermanentVaultDB',
+      DB_VERSION: 1,
+      STORE_NAME: 'permanentRecords',
+    };
+
+    const DEFAULT_FAMILY_LINKS = [
+      {
+        id: 'primary-glbgpt',
+        title: 'GLBGPT Primary Order Link',
+        category: 'Primary Order',
+        url: 'https://www.glbgpt.com/order?visit=googlem&gad_source=2&gad_campaignid=23411332210&gclid=Cj0KCQiA5snYBhDCARIsAAfbTj6E0atAaXL00M4VWSI4QC0xL2yrs3beFrtqiNqpX9UrA35Mx7SX7LoaAgCREALw_wcB',
+        description: 'Primary family order gateway with Google campaign attribution parameters.',
+        featured: true,
+      },
+      {
+        id: 'glbgpt-order-clean',
+        title: 'GLBGPT Direct Order Route',
+        category: 'Primary Order',
+        url: 'https://www.glbgpt.com/order',
+        description: 'Direct order endpoint for quick family checkout reference.',
+        featured: false,
+      },
+      {
+        id: 'glbgpt-home-hub',
+        title: 'GLBGPT Main Portal Hub',
+        category: 'Family Hub',
+        url: 'https://www.glbgpt.com/',
+        description: 'Main landing hub for exploring GLBGPT services and updates.',
+        featured: false,
+      },
+      {
+        id: 'glbgpt-googlem-variant',
+        title: 'GLBGPT GoogleM Visit Variant',
+        category: 'Campaign Flow',
+        url: 'https://www.glbgpt.com/order?visit=googlem',
+        description: 'Visit parameter variant tracking the googlem family route.',
+        featured: false,
+      },
+      {
+        id: 'family-bookmark-sync',
+        title: 'Family Link Reference Checklist',
+        category: 'Family Hub',
+        url: 'https://www.glbgpt.com/order?visit=googlem&ref=family-hub',
+        description: 'Shared family reference link node for cross-device tracking.',
+        featured: false,
+      },
+      {
+        id: 'family-archive-node',
+        title: 'Family Visit Verification Node',
+        category: 'Archive Node',
+        url: 'https://www.glbgpt.com/order?visit=googlem&mode=verify',
+        description: 'Verification route node for confirming real-time family link visits.',
+        featured: false,
+      },
+    ];
+
+    const appState = {
+      links: [],
+      history: [],
+      proofVault: [],
+      activeTab: 'directory', // 'directory' | 'history' | 'proof'
+      selectedCategory: 'ALL',
+      isUnlocked: false,
+      vrMode: false,
+      aiVoiceEnabled: true,
+      sfxEnabled: true,
+      ambientEnabled: false,
+      pendingAction: null, // { type: 'tab' | 'delete-history' | 'visit-gated', payload: any }
+    };
+
+    /* =========================================================================
+       2. REAL-TIME CLOCK & NETWORK STATUS
+       ========================================================================= */
+    function formatRealTimeStamp(dateObj = new Date()) {
+      try {
+        const pad = (n) => String(n).padStart(2, '0');
+        const ymd = `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}`;
+        const hms = `${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
+        const readable = dateObj.toLocaleString('en-US', {
+          month: 'short',
+          day: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        });
+        return `${ymd} ${hms} (${readable})`;
+      } catch (err) {
+        return dateObj.toISOString();
+      }
+    }
+
+    function updateClockAndNetwork() {
+      const clockEl = document.getElementById('liveClockBadge');
+      const netEl = document.getElementById('networkBadge');
+      if (clockEl) {
+        clockEl.textContent = formatRealTimeStamp(new Date());
+      }
+      if (netEl) {
+        const online = navigator.onLine;
+        netEl.textContent = online ? 'ONLINE (LOCAL AUTO-SAVE)' : 'OFFLINE (LOCAL VAULT ACTIVE)';
+        netEl.className = online
+          ? 'badge rounded-pill bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-mono px-3 py-1.5 text-xs'
+          : 'badge rounded-pill bg-amber-500/15 text-amber-300 border border-amber-400/30 font-mono px-3 py-1.5 text-xs';
+      }
+    }
+
+    /* =========================================================================
+       3. LOCAL STORAGE & INDEXEDDB PERMANENT LOCAL PERSISTENCE
+       ========================================================================= */
+    function openVaultIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_CONFIG.DB_NAME, IDB_CONFIG.DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_CONFIG.STORE_NAME)) {
+              db.createObjectStore(IDB_CONFIG.STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function writeIndexedDBRecord(id, payload) {
+      openVaultIndexedDB()
+        .then((db) => {
+          try {
+            const tx = db.transaction(IDB_CONFIG.STORE_NAME, 'readwrite');
+            const store = tx.objectStore(IDB_CONFIG.STORE_NAME);
+            store.put({
+              id,
+              payload,
+              updatedAtISO: new Date().toISOString(),
+            });
+          } catch (err) {
+            // Ignore IndexedDB transaction errors when localStorage is active
+          }
+        })
+        .catch(() => {});
+    }
+
+    function readIndexedDBRecord(id) {
+      return openVaultIndexedDB()
+        .then((db) => {
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_CONFIG.STORE_NAME, 'readonly');
+              const store = tx.objectStore(IDB_CONFIG.STORE_NAME);
+              const req = store.get(id);
+              req.onsuccess = () => resolve(req.result ? req.result.payload : null);
+              req.onerror = () => resolve(null);
+            } catch (err) {
+              resolve(null);
+            }
+          });
+        })
+        .catch(() => null);
+    }
+
+    function mergeUniqueByKey(primaryArr, secondaryArr, keyName) {
+      const seen = new Set();
+      const merged = [];
+      const combined = [
+        ...(Array.isArray(primaryArr) ? primaryArr : []),
+        ...(Array.isArray(secondaryArr) ? secondaryArr : []),
+      ];
+      for (let i = 0; i < combined.length; i++) {
+        const item = combined[i];
+        if (!item || typeof item !== 'object') continue;
+        const k = item[keyName] || `${item.url || ''}::${item.visitedAtISO || i}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          merged.push(item);
+        }
+      }
+      return merged;
+    }
+
+    function buildPermanentSnapshot() {
+      const customLinks = appState.links.filter((l) => !DEFAULT_FAMILY_LINKS.some((d) => d.id === l.id));
+      return {
+        savedAtISO: new Date().toISOString(),
+        savedAtFormatted: formatRealTimeStamp(new Date()),
+        links: appState.links,
+        customLinks,
+        history: appState.history,
+        proofVault: appState.proofVault,
+      };
+    }
+
+    function persistAllLocallyImmediately() {
+      try {
+        const customLinks = appState.links.filter((l) => !DEFAULT_FAMILY_LINKS.some((d) => d.id === l.id));
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_LINKS, JSON.stringify(customLinks));
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
+        localStorage.setItem(STORAGE_KEYS.PROOF_VAULT, JSON.stringify(appState.proofVault));
+        localStorage.setItem(STORAGE_KEYS.PERMANENT_SNAPSHOT, JSON.stringify(buildPermanentSnapshot()));
+      } catch (err) {
+        showToast('Storage warning: unable to write to localStorage.', 'warning');
+      }
+
+      const snap = buildPermanentSnapshot();
+      writeIndexedDBRecord('history_log', appState.history);
+      writeIndexedDBRecord('proof_vault', appState.proofVault);
+      writeIndexedDBRecord('custom_links', snap.customLinks);
+      writeIndexedDBRecord('full_snapshot', snap);
+      updateStats();
+    }
+
+    function loadPersistedData() {
+      let customArray = [];
+      let histArray = [];
+      let proofArray = [];
+
+      try {
+        const savedCustom = localStorage.getItem(STORAGE_KEYS.CUSTOM_LINKS);
+        if (savedCustom) {
+          const parsed = JSON.parse(savedCustom);
+          if (Array.isArray(parsed)) customArray = mergeUniqueByKey(customArray, parsed, 'id');
+        }
+      } catch (err) {}
+
+      try {
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) histArray = mergeUniqueByKey(histArray, parsed, 'entryId');
+        }
+      } catch (err) {}
+
+      try {
+        const savedProof = localStorage.getItem(STORAGE_KEYS.PROOF_VAULT);
+        if (savedProof) {
+          const parsed = JSON.parse(savedProof);
+          if (Array.isArray(parsed)) proofArray = mergeUniqueByKey(proofArray, parsed, 'proofId');
+        }
+      } catch (err) {}
+
+      try {
+        const snapRaw = localStorage.getItem(STORAGE_KEYS.PERMANENT_SNAPSHOT);
+        if (snapRaw) {
+          const snap = JSON.parse(snapRaw);
+          if (snap && typeof snap === 'object') {
+            if (Array.isArray(snap.customLinks)) {
+              customArray = mergeUniqueByKey(customArray, snap.customLinks, 'id');
+            }
+            if (Array.isArray(snap.history)) {
+              histArray = mergeUniqueByKey(histArray, snap.history, 'entryId');
+            }
+            if (Array.isArray(snap.proofVault)) {
+              proofArray = mergeUniqueByKey(proofArray, snap.proofVault, 'proofId');
+            }
+          }
+        }
+      } catch (err) {}
+
+      appState.links = mergeUniqueByKey(DEFAULT_FAMILY_LINKS, customArray, 'id');
+      appState.history = histArray;
+      appState.proofVault = proofArray;
+
+      // Hydrate any additional records stored in IndexedDB and reconcile permanently
+      Promise.all([
+        readIndexedDBRecord('history_log'),
+        readIndexedDBRecord('proof_vault'),
+        readIndexedDBRecord('custom_links'),
+        readIndexedDBRecord('full_snapshot'),
+      ]).then(([idbHist, idbProof, idbCustom, idbSnap]) => {
+        let changed = false;
+
+        const extraHist = [
+          ...(Array.isArray(idbHist) ? idbHist : []),
+          ...(idbSnap && Array.isArray(idbSnap.history) ? idbSnap.history : []),
+        ];
+        if (extraHist.length > 0) {
+          const mergedHist = mergeUniqueByKey(appState.history, extraHist, 'entryId');
+          if (mergedHist.length !== appState.history.length) {
+            appState.history = mergedHist;
+            changed = true;
+          }
+        }
+
+        const extraProof = [
+          ...(Array.isArray(idbProof) ? idbProof : []),
+          ...(idbSnap && Array.isArray(idbSnap.proofVault) ? idbSnap.proofVault : []),
+        ];
+        if (extraProof.length > 0) {
+          const mergedProof = mergeUniqueByKey(appState.proofVault, extraProof, 'proofId');
+          if (mergedProof.length !== appState.proofVault.length) {
+            appState.proofVault = mergedProof;
+            changed = true;
+          }
+        }
+
+        const extraCustom = [
+          ...(Array.isArray(idbCustom) ? idbCustom : []),
+          ...(idbSnap && Array.isArray(idbSnap.customLinks) ? idbSnap.customLinks : []),
+        ];
+        if (extraCustom.length > 0) {
+          const mergedLinks = mergeUniqueByKey(appState.links, extraCustom, 'id');
+          if (mergedLinks.length !== appState.links.length) {
+            appState.links = mergedLinks;
+            changed = true;
+            renderLinksTable();
+          }
+        }
+
+        if (changed) {
+          persistAllLocallyImmediately();
+          if (appState.isUnlocked && appState.activeTab === 'history') renderHistoryView();
+          if (appState.isUnlocked && appState.activeTab === 'proof') renderProofView();
+        }
+      });
+    }
+
+    function saveHistoryAndProof() {
+      persistAllLocallyImmediately();
+    }
+
+    function saveCustomLink(linkObj) {
+      if (!linkObj) return;
+      if (!appState.links.some((l) => l.id === linkObj.id)) {
+        appState.links.push(linkObj);
+      }
+      persistAllLocallyImmediately();
+    }
+
+    function updateStats() {
+      const totalNodesEl = document.getElementById('statTotalNodes');
+      const histCountEl = document.getElementById('statHistoryCount');
+      const proofCountEl = document.getElementById('statProofCount');
+      if (totalNodesEl) totalNodesEl.textContent = String(appState.links.length);
+      if (histCountEl) histCountEl.textContent = String(appState.history.length);
+      if (proofCountEl) proofCountEl.textContent = String(appState.proofVault.length);
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO API SOUND EFFECTS & AMBIENT SYNTH
+       ========================================================================= */
+    let audioCtx = null;
+    let ambientNodes = null;
+    let lastLusisSoundTime = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playSFX(type) {
+      if (!appState.sfxEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      try {
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(940, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'unlock') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + idx * 0.065;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.09, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.19);
+          });
+        } else if (type === 'error') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.24);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        } else if (type === 'boom') {
+          // Deep boom + crackle burst for fireworks / lusis
+          const bufferSize = Math.floor(ctx.sampleRate * 0.45);
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(520, now);
+          filter.frequency.exponentialRampToValueAtTime(75, now + 0.42);
+
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.24, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(ctx.destination);
+          noise.start(now);
+
+          const subOsc = ctx.createOscillator();
+          const subGain = ctx.createGain();
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(130, now);
+          subOsc.frequency.exponentialRampToValueAtTime(34, now + 0.35);
+          subGain.gain.setValueAtTime(0.22, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          subOsc.connect(subGain);
+          subGain.connect(ctx.destination);
+          subOsc.start(now);
+          subOsc.stop(now + 0.37);
+        } else if (type === 'lusis') {
+          const nowMs = performance.now();
+          if (nowMs - lastLusisSoundTime < 95) return;
+          lastLusisSoundTime = nowMs;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const baseFreq = 1350 + Math.random() * 1400;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.045);
+          gain.gain.setValueAtTime(0.022, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'archive') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(330, now + 0.08);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+      } catch (err) {
+        // Audio playback errors are non-fatal
+      }
+    }
+
+    function toggleSFX() {
+      appState.sfxEnabled = !appState.sfxEnabled;
+      const label = document.getElementById('sfxLabel');
+      if (label) label.textContent = appState.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (appState.sfxEnabled) playSFX('click');
+      showToast(appState.sfxEnabled ? 'Sound effects enabled.' : 'Sound effects muted.', 'info');
+    }
+
+    function toggleAmbientAudio() {
+      appState.ambientEnabled = !appState.ambientEnabled;
+      const label = document.getElementById('ambientLabel');
+
+      if (appState.ambientEnabled) {
+        const ctx = ensureAudioContext();
+        if (ctx && !ambientNodes) {
+          try {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(110, ctx.currentTime);
+            osc2.frequency.setValueAtTime(164.81, ctx.currentTime);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(360, ctx.currentTime);
+
+            gain.gain.setValueAtTime(0.035, ctx.currentTime);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc1.start();
+            osc2.start();
+            ambientNodes = { osc1, osc2, gain };
+          } catch (err) {
+            ambientNodes = null;
+          }
+        }
+        if (label) label.textContent = 'Ambient: ON';
+        showToast('Ambient synth soundscape started.', 'info');
+      } else {
+        if (ambientNodes) {
+          try {
+            ambientNodes.osc1.stop();
+            ambientNodes.osc2.stop();
+          } catch (err) {}
+          ambientNodes = null;
+        }
+        if (label) label.textContent = 'Ambient: OFF';
+        showToast('Ambient synth stopped.', 'info');
+      }
+    }
+
+    /* =========================================================================
+       5. AI VOICE (WEB SPEECH API SYNTHESIS)
+       ========================================================================= */
+    function speakText(text) {
+      if (!appState.aiVoiceEnabled) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+        utter.volume = 0.9;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Speech synthesis fallback ignored cleanly
+      }
+    }
+
+    function toggleAIVoice() {
+      appState.aiVoiceEnabled = !appState.aiVoiceEnabled;
+      const label = document.getElementById('voiceLabel');
+      if (label) label.textContent = appState.aiVoiceEnabled ? 'AI Voice: ON' : 'AI Voice: OFF';
+      playSFX('click');
+      if (appState.aiVoiceEnabled) {
+        speakText('AI voice narration enabled.');
+        showToast('AI Voice narration is now ON.', 'info');
+      } else {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        showToast('AI Voice narration is now OFF.', 'info');
+      }
+    }
+
+    function speakLinkSummary(linkId) {
+      playSFX('click');
+      const item = appState.links.find((l) => l.id === linkId);
+      if (!item) return;
+      speakText(`${item.title}. Category: ${item.category}. ${item.description}`);
+      showToast(`Speaking info for "${item.title}"`, 'info');
+    }
+
+    /* =========================================================================
+       6. VR 3D SPATIAL MODE
+       ========================================================================= */
+    function toggleVRMode() {
+      appState.vrMode = !appState.vrMode;
+      document.body.classList.toggle('vr-mode', appState.vrMode);
+      document.body.classList.toggle('vr-active', appState.vrMode);
+
+      const vrBadge = document.getElementById('vrBadgeIndicator');
+      const vrDot = document.getElementById('vrDot');
+      if (vrBadge) vrBadge.classList.toggle('d-none', !appState.vrMode);
+      if (vrDot) {
+        vrDot.className = appState.vrMode
+          ? 'w-2 h-2 rounded-full bg-cyan-300 animate-pulse'
+          : 'w-2 h-2 rounded-full bg-violet-400';
+      }
+
+      playSFX('unlock');
+      if (appState.vrMode) {
+        speakText('VR spatial perspective mode activated. Move cursor to tilt panels.');
+        showToast('VR 3D Spatial Mode activated.', 'success');
+      } else {
+        document.querySelectorAll('.vr-stage').forEach((el) => {
+          el.style.setProperty('--vr-rx', '0deg');
+          el.style.setProperty('--vr-ry', '0deg');
+        });
+        showToast('VR 3D Spatial Mode deactivated.', 'info');
+      }
+    }
+
+    function updateVRTilt(clientX, clientY) {
+      if (!appState.vrMode) return;
+      const nx = (clientX / Math.max(1, window.innerWidth)) - 0.5;
+      const ny = (clientY / Math.max(1, window.innerHeight)) - 0.5;
+      const ry = (nx * 10).toFixed(2) + 'deg';
+      const rx = (-ny * 8).toFixed(2) + 'deg';
+
+      document.querySelectorAll('.vr-stage').forEach((el) => {
+        el.style.setProperty('--vr-rx', rx);
+        el.style.setProperty('--vr-ry', ry);
+      });
+    }
+
+    /* =========================================================================
+       7. LUSIS SPARKLER TRAIL & BOOM FIREWORKS CANVAS ENGINE
+       ========================================================================= */
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    const particles = [];
+
+    function resizeFXCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      fxCanvas.width = Math.floor(w * dpr);
+      fxCanvas.height = Math.floor(h * dpr);
+      fxCanvas.style.width = w + 'px';
+      fxCanvas.style.height = h + 'px';
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const LUSIS_COLORS = ['#00f0ff', '#ff2a85', '#ffd166', '#a855f7', '#34d399', '#ffffff'];
+
+    function spawnLusisTrail(x, y) {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * 2.4;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          size: 1.8 + Math.random() * 2.4,
+          color: LUSIS_COLORS[Math.floor(Math.random() * LUSIS_COLORS.length)],
+          alpha: 1,
+          decay: 0.025 + Math.random() * 0.02,
+          gravity: 0.06,
+          sparkle: true,
+        });
+      }
+      playSFX('lusis');
+    }
+
+    function spawnBoomFirework(x, y) {
+      const burstCount = 68;
+      const palette = ['#00f0ff', '#ff2a85', '#ffb703', '#c084fc', '#10b981', '#ffffff'];
+
+      // Shockwave ring particle
+      particles.push({
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        radius: 6,
+        maxRadius: 85,
+        color: '#00f0ff',
+        alpha: 0.9,
+        ring: true,
+      });
+
+      for (let i = 0; i < burstCount; i++) {
+        const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.15;
+        const speed = 2.2 + Math.random() * 6.8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          size: 2.2 + Math.random() * 3.2,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          alpha: 1,
+          decay: 0.014 + Math.random() * 0.014,
+          gravity: 0.095,
+          sparkle: true,
+        });
+      }
+    }
+
+    function triggerFireworksSalvo(originX, originY) {
+      playSFX('boom');
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cx = typeof originX === 'number' ? originX : w * 0.5;
+      const cy = typeof originY === 'number' ? originY : h * 0.42;
+
+      spawnBoomFirework(cx, cy);
+      setTimeout(() => {
+        spawnBoomFirework(Math.max(80, cx - 130), Math.max(80, cy - 55));
+      }, 110);
+      setTimeout(() => {
+        spawnBoomFirework(Math.min(w - 80, cx + 135), Math.max(80, cy - 40));
+      }, 210);
+    }
+
+    function triggerManualFireworksBurst() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      triggerFireworksSalvo(w * (0.28 + Math.random() * 0.44), h * (0.25 + Math.random() * 0.3));
+      showToast('BOOM & Lusis fireworks launched!', 'success');
+    }
+
+    function animateFXLoop() {
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        if (p.ring) {
+          p.radius += (p.maxRadius - p.radius) * 0.14;
+          p.alpha -= 0.032;
+          if (p.alpha <= 0.01) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          fxCtx.strokeStyle = p.color;
+          fxCtx.globalAlpha = Math.max(0, p.alpha);
+          fxCtx.lineWidth = 2.5;
+          fxCtx.stroke();
+          fxCtx.restore();
+          continue;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0.01) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, p.alpha);
+        fxCtx.fillStyle = p.color;
+        fxCtx.shadowColor = p.color;
+        fxCtx.shadowBlur = p.sparkle ? 10 : 4;
+
+        // Star / lusis spark shape
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+
+        if (p.sparkle && Math.random() > 0.45) {
+          fxCtx.strokeStyle = '#ffffff';
+          fxCtx.lineWidth = 1;
+          fxCtx.beginPath();
+          fxCtx.moveTo(p.x - p.size * 2.1, p.y);
+          fxCtx.lineTo(p.x + p.size * 2.1, p.y);
+          fxCtx.moveTo(p.x, p.y - p.size * 2.1);
+          fxCtx.lineTo(p.x, p.y + p.size * 2.1);
+          fxCtx.stroke();
+        }
+
+        fxCtx.restore();
+      }
+
+      requestAnimationFrame(animateFXLoop);
+    }
+
+    /* =========================================================================
+       8. INTERACTIVE TABLE RENDERING, SEARCH, FILTER & ADD LINK
+       ========================================================================= */
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getCategoryBadgeClass(category) {
+      switch (category) {
+        case 'Primary Order':
+          return 'bg-cyan-500/15 text-cyan-300 border border-cyan-400/40';
+        case 'Family Hub':
+          return 'bg-violet-500/15 text-violet-300 border border-violet-400/40';
+        case 'Campaign Flow':
+          return 'bg-pink-500/15 text-pink-300 border border-pink-400/40';
+        default:
+          return 'bg-amber-500/15 text-amber-300 border border-amber-400/40';
+      }
+    }
+
+    function setCategoryFilter(category) {
+      playSFX('click');
+      appState.selectedCategory = category;
+
+      document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-cat') === category;
+        btn.className = isActive
+          ? 'cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 fw-bold font-mono text-xs'
+          : 'cat-filter-btn btn btn-sm px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs';
+      });
+
+      renderLinksTable();
+    }
+
+    function renderLinksTable() {
+      const tbody = document.getElementById('linksTableBody');
+      const searchVal = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      if (!tbody) return;
+
+      const filtered = appState.links.filter((item) => {
+        const matchesCat = appState.selectedCategory === 'ALL' || item.category === appState.selectedCategory;
+        const matchesSearch =
+          !searchVal ||
+          item.title.toLowerCase().includes(searchVal) ||
+          item.category.toLowerCase().includes(searchVal) ||
+          item.url.toLowerCase().includes(searchVal) ||
+          (item.description && item.description.toLowerCase().includes(searchVal));
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="text-center py-5 text-slate-400 font-mono text-xs">
+              No family link nodes match your current filter or search query.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((item, idx) => {
+          const safeTitle = escapeHTML(item.title);
+          const safeCat = escapeHTML(item.category);
+          const safeUrl = escapeHTML(item.url);
+          const safeId = escapeHTML(item.id);
+          const safeDesc = escapeHTML(item.description || '');
+          const badgeCls = getCategoryBadgeClass(item.category);
+
+          return `
+            <tr class="link-row">
+              <td class="px-3 py-3 font-mono text-xs text-slate-400">${idx + 1}</td>
+              <td class="px-3 py-3">
+                <div class="fw-semibold text-white d-flex align-items-center gap-2">
+                  <span>${safeTitle}</span>
+                  ${item.featured ? '<span class="badge bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 font-mono text-[10px]">PRIMARY</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">${safeDesc}</div>
+              </td>
+              <td class="px-3 py-3">
+                <span class="badge rounded-pill font-mono text-xs px-2.5 py-1 ${badgeCls}">${safeCat}</span>
+              </td>
+              <td class="px-3 py-3 font-mono text-xs">
+                <a
+                  href="${safeUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="recordDirectLinkVisit('${safeId}')"
+                  class="text-cyan-300 hover:text-white underline decoration-cyan-400/40 url-truncate"
+                  title="${safeUrl}"
+                >
+                  ${safeUrl}
+                </a>
+              </td>
+              <td class="px-3 py-3 text-end">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-1.5">
+                  <button
+                    type="button"
+                    onclick="launchLinkWithLog('${safeId}')"
+                    class="cyber-btn btn btn-sm px-2.5 py-1 bg-cyan-400/15 text-cyan-200 border border-cyan-400/40 font-mono text-xs"
+                  >
+                    Visit &amp; Log
+                  </button>
+                  <button
+                    type="button"
+                    onclick="speakLinkSummary('${safeId}')"
+                    class="cyber-btn btn btn-sm px-2.5 py-1 bg-violet-500/15 text-violet-200 border border-violet-400/40 font-mono text-xs"
+                  >
+                    Voice
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleAddLinkForm() {
+      playSFX('click');
+      const drawer = document.getElementById('addLinkDrawer');
+      if (drawer) drawer.classList.toggle('d-none');
+    }
+
+    function addCustomFamilyLink() {
+      const titleInput = document.getElementById('newLinkTitle');
+      const urlInput = document.getElementById('newLinkUrl');
+      const catInput = document.getElementById('newLinkCategory');
+
+      const title = (titleInput?.value || '').trim();
+      const rawUrl = (urlInput?.value || '').trim();
+      const category = catInput?.value || 'Family Hub';
+
+      if (!title || !rawUrl) {
+        playSFX('error');
+        showToast('Please enter both a link label and a destination URL.', 'error');
+        return;
+      }
+
+      let normalizedUrl = rawUrl;
+      if (!/^https?:\/\//i.test(normalizedUrl)) {
+        normalizedUrl = 'https://' + normalizedUrl;
+      }
+
+      try {
+        new URL(normalizedUrl);
+      } catch (err) {
+        playSFX('error');
+        showToast('Invalid URL format. Please provide a valid web address.', 'error');
+        return;
+      }
+
+      const newNode = {
+        id: 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title,
+        category,
+        url: normalizedUrl,
+        description: 'Custom family link node added to interactive table.',
+        featured: false,
+      };
+
+      appState.links.push(newNode);
+      saveCustomLink(newNode);
+      renderLinksTable();
+      updateStats();
+
+      if (titleInput) titleInput.value = '';
+      if (urlInput) urlInput.value = '';
+      toggleAddLinkForm();
+
+      playSFX('unlock');
+      speakText(`Added family link ${title}`);
+      showToast(`Added "${title}" to the Family Links Table.`, 'success');
+    }
+
+    /* =========================================================================
+       9. VISITING LINKS, REAL-TIME LOGGING, HISTORY & PERMANENT PROOF VAULT
+       ========================================================================= */
+    function appendVisitToHistory(linkItem, methodLabel = 'Direct Visit') {
+      const now = new Date();
+      const entry = {
+        entryId: 'visit-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 7),
+        linkId: linkItem.id,
+        title: linkItem.title,
+        category: linkItem.category,
+        url: linkItem.url,
+        method: methodLabel,
+        visitedAtISO: now.toISOString(),
+        visitedAtFormatted: formatRealTimeStamp(now),
+      };
+
+      appState.history.unshift(entry);
+      saveHistoryAndProof();
+      return entry;
+    }
+
+    function recordDirectLinkVisit(linkId) {
+      const linkItem = appState.links.find((l) => l.id === linkId);
+      if (!linkItem) return;
+      playSFX('click');
+      const entry = appendVisitToHistory(linkItem, 'Direct Link Click');
+      speakText(`Visiting ${linkItem.title}. Logged at ${entry.visitedAtFormatted}.`);
+      showToast(`Auto-saved visit to "${linkItem.title}" (${entry.visitedAtFormatted}).`, 'success');
+      if (appState.activeTab === 'history' && appState.isUnlocked) {
+        renderHistoryView();
+      }
+    }
+
+    function launchLinkWithLog(linkId) {
+      const linkItem = appState.links.find((l) => l.id === linkId);
+      if (!linkItem) return;
+      playSFX('unlock');
+      const entry = appendVisitToHistory(linkItem, 'Visit & Log Action');
+      speakText(`Opening ${linkItem.title}. Timestamp recorded.`);
+      showToast(`Auto-saved & opening "${linkItem.title}"...`, 'success');
+
+      try {
+        window.open(linkItem.url, '_blank', 'noopener,noreferrer');
+      } catch (err) {
+        // Fallback if popup blocker prevents window.open
+      }
+
+      if (appState.activeTab === 'history' && appState.isUnlocked) {
+        renderHistoryView();
+      }
+    }
+
+    function handleProtectedTabRequest(targetTab) {
+      playSFX('click');
+      if (appState.isUnlocked) {
+        switchTab(targetTab);
+      } else {
+        openGateModal({ type: 'tab', tab: targetTab });
+      }
+    }
+
+    function handleSessionButtonClick() {
+      playSFX('click');
+      if (appState.isUnlocked) {
+        lockAuthorizedSession();
+      } else {
+        openGateModal({ type: 'tab', tab: 'history' });
+      }
+    }
+
+    function lockAuthorizedSession() {
+      appState.isUnlocked = false;
+      updateSessionBadge();
+      if (appState.activeTab === 'history' || appState.activeTab === 'proof') {
+        switchTab('directory');
+      }
+      playSFX('archive');
+      showToast('Session locked. History and Permanent Proof require verification.', 'info');
+    }
+
+    function updateSessionBadge() {
+      const textEl = document.getElementById('sessionStatusText');
+      const btnEl = document.getElementById('btnSessionStatus');
+      if (!textEl || !btnEl) return;
+
+      if (appState.isUnlocked) {
+        textEl.textContent = 'UNLOCKED';
+        btnEl.className = 'cyber-btn btn btn-sm px-3 py-2 bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-mono text-xs d-flex align-items-center gap-1.5';
+      } else {
+        textEl.textContent = 'LOCKED';
+        btnEl.className = 'cyber-btn btn btn-sm px-3 py-2 bg-rose-500/15 text-rose-200 border border-rose-400/40 font-mono text-xs d-flex align-items-center gap-1.5';
+      }
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+
+      const secDir = document.getElementById('sectionDirectory');
+      const secHist = document.getElementById('sectionHistory');
+      const secProof = document.getElementById('sectionProof');
+
+      if (secDir) secDir.classList.toggle('d-none', tabName !== 'directory');
+      if (secHist) secHist.classList.toggle('d-none', tabName !== 'history' || !appState.isUnlocked);
+      if (secProof) secProof.classList.toggle('d-none', tabName !== 'proof' || !appState.isUnlocked);
+
+      const btnDir = document.getElementById('navBtnDirectory');
+      const btnHist = document.getElementById('navBtnHistory');
+      const btnProof = document.getElementById('navBtnProof');
+
+      if (btnDir) {
+        btnDir.className = tabName === 'directory'
+          ? 'nav-link px-3 py-2 rounded-lg text-cyan-300 bg-cyan-400/15 border border-cyan-400/30 fw-semibold'
+          : 'nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-cyan-200 hover:bg-white/5 border border-transparent';
+      }
+      if (btnHist) {
+        btnHist.className = tabName === 'history'
+          ? 'nav-link px-3 py-2 rounded-lg text-cyan-300 bg-cyan-400/15 border border-cyan-400/30 fw-semibold'
+          : 'nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-cyan-200 hover:bg-white/5 border border-transparent';
+      }
+      if (btnProof) {
+        btnProof.className = tabName === 'proof'
+          ? 'nav-link px-3 py-2 rounded-lg text-amber-300 bg-amber-400/15 border border-amber-400/30 fw-semibold'
+          : 'nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-amber-200 hover:bg-white/5 border border-transparent';
+      }
+
+      if (tabName === 'history' && appState.isUnlocked) {
+        renderHistoryView();
+      } else if (tabName === 'proof' && appState.isUnlocked) {
+        renderProofView();
+      }
+    }
+
+    function renderHistoryView() {
+      const container = document.getElementById('historyListContainer');
+      if (!container) return;
+
+      if (!appState.history.length) {
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-center text-slate-400 font-mono text-xs">
+            No active history visits recorded yet. Click any family link in the table to log a real-time visit.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.history
+        .map((item) => {
+          const safeTitle = escapeHTML(item.title);
+          const safeUrl = escapeHTML(item.url);
+          const safeStamp = escapeHTML(item.visitedAtFormatted);
+          const safeMethod = escapeHTML(item.method || 'Visit');
+          const safeEntryId = escapeHTML(item.entryId);
+
+          return `
+            <div class="p-3 p-md-4 rounded-xl bg-slate-950/75 border border-slate-800 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="min-w-0">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="fw-semibold text-white text-sm">${safeTitle}</span>
+                  <span class="badge bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 font-mono text-[11px]">VISITED: ${safeStamp}</span>
+                  <span class="badge bg-slate-800 text-slate-300 font-mono text-[11px]">${safeMethod}</span>
+                </div>
+                <a
+                  href="${safeUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="recordDirectLinkVisit('${escapeHTML(item.linkId)}')"
+                  class="font-mono text-xs text-cyan-300 hover:text-white underline decoration-cyan-400/40 break-all"
+                >
+                  ${safeUrl}
+                </a>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 shrink-0">
+                <a
+                  href="${safeUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="recordDirectLinkVisit('${escapeHTML(item.linkId)}')"
+                  class="cyber-btn btn btn-sm px-3 py-1.5 bg-cyan-400/15 text-cyan-200 border border-cyan-400/40 font-mono text-xs text-decoration-none"
+                >
+                  Open Link
+                </a>
+                <button
+                  type="button"
+                  onclick="requestDeleteHistoryToProof('${safeEntryId}')"
+                  class="cyber-btn btn btn-sm px-3 py-1.5 bg-rose-500/20 text-rose-200 border border-rose-400/40 font-mono text-xs"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderProofView() {
+      const container = document.getElementById('proofListContainer');
+      if (!container) return;
+
+      if (!appState.proofVault.length) {
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-950/60 border border-amber-400/25 text-center text-slate-400 font-mono text-xs">
+            Permanent Proof Vault is empty. Entries deleted from active History remain permanently saved here with their original visit stamp and deletion/evidence stamp.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.proofVault
+        .map((item) => {
+          const safeTitle = escapeHTML(item.title);
+          const safeUrl = escapeHTML(item.url);
+          const safeVisitStamp = escapeHTML(item.visitedAtFormatted);
+          const safeArchiveStamp = escapeHTML(item.archivedAtFormatted);
+
+          return `
+            <div class="p-3 p-md-4 rounded-xl bg-slate-950/85 border border-amber-400/35 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="min-w-0">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="fw-semibold text-amber-200 text-sm">${safeTitle}</span>
+                  <span class="badge bg-amber-500/20 text-amber-200 border border-amber-400/40 font-mono text-[11px]">
+                    VISITED: ${safeVisitStamp}
+                  </span>
+                  <span class="badge bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px]">
+                    DELETED FROM HISTORY / EVIDENCE SAVED: ${safeArchiveStamp}
+                  </span>
+                </div>
+                <a
+                  href="${safeUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="recordDirectLinkVisit('${escapeHTML(item.linkId)}')"
+                  class="font-mono text-xs text-cyan-300 hover:text-white underline decoration-cyan-400/40 break-all"
+                >
+                  ${safeUrl}
+                </a>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 shrink-0">
+                <span class="badge bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-mono text-xs px-2.5 py-1.5 d-inline-flex align-items-center">
+                  PERMANENT EVIDENCE
+                </span>
+                <a
+                  href="${safeUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="recordDirectLinkVisit('${escapeHTML(item.linkId)}')"
+                  class="cyber-btn btn btn-sm px-3 py-1.5 bg-amber-400/15 text-amber-200 border border-amber-400/40 font-mono text-xs text-decoration-none"
+                >
+                  Open Link
+                </a>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function requestDeleteHistoryToProof(entryId) {
+      playSFX('click');
+      if (!appState.isUnlocked) {
+        openGateModal({ type: 'delete-history', entryId });
+        return;
+      }
+      executeArchiveFromHistory(entryId);
+    }
+
+    function executeArchiveFromHistory(entryId) {
+      const idx = appState.history.findIndex((h) => h.entryId === entryId);
+      if (idx === -1) return;
+
+      const [removed] = appState.history.splice(idx, 1);
+      const now = new Date();
+      const stampStr = formatRealTimeStamp(now);
+
+      const proofRecord = {
+        ...removed,
+        proofId: 'proof-' + now.getTime() + '-' + Math.random().toString(36).slice(2, 6),
+        deletedFromHistoryAtISO: now.toISOString(),
+        deletedFromHistoryAtFormatted: stampStr,
+        archivedAtISO: now.toISOString(),
+        archivedAtFormatted: stampStr,
+      };
+
+      appState.proofVault.unshift(proofRecord);
+      saveHistoryAndProof();
+      renderHistoryView();
+      if (appState.activeTab === 'proof') {
+        renderProofView();
+      }
+
+      playSFX('archive');
+      speakText(`Deleted ${removed.title} from active history. Permanent proof saved locally.`);
+      showToast(`Deleted "${removed.title}" from History; permanent proof saved locally (${stampStr}).`, 'warning');
+    }
+
+    /* =========================================================================
+       10. PASSWORD GATE DIALOG & BACKDROP BOOM DISMISSAL
+       ========================================================================= */
+    function openGateModal(actionObj) {
+      appState.pendingAction = actionObj;
+      const backdrop = document.getElementById('gateBackdrop');
+      const titleEl = document.getElementById('gateModalTitle');
+      const subEl = document.getElementById('gateModalSubtitle');
+      const input = document.getElementById('gatePasswordInput');
+      const errText = document.getElementById('gateErrorText');
+
+      if (titleEl && subEl) {
+        if (actionObj && actionObj.type === 'delete-history') {
+          titleEl.textContent = 'Verify Passkey to Delete';
+          subEl.textContent = 'Enter your passkey to delete this visited entry from History while permanently preserving its proof locally.';
+        } else {
+          titleEl.textContent = 'Enter Access Key';
+          subEl.textContent = 'Authentication required to access history records, delete from history into permanent proof, or unlock vault controls.';
+        }
+      }
+
+      if (errText) errText.classList.add('d-none');
+      if (input) {
+        input.value = '';
+      }
+
+      if (backdrop) {
+        backdrop.classList.add('active');
+        setTimeout(() => {
+          if (input) input.focus();
+        }, 40);
+      }
+    }
+
+    function closeGateModalClean() {
+      const backdrop = document.getElementById('gateBackdrop');
+      if (backdrop) {
+        backdrop.classList.remove('active');
+      }
+      appState.pendingAction = null;
+    }
+
+    // Clicking outside the dialog box (on the backdrop) closes it immediately with BOOM & Lusis animation
+    function handleBackdropClick(event) {
+      if (event.target && event.target.id === 'gateBackdrop') {
+        dismissGateWithBoom(event.clientX, event.clientY);
+      }
+    }
+
+    function dismissGateWithBoom(clickX, clickY) {
+      const x = typeof clickX === 'number' && clickX > 0 ? clickX : window.innerWidth * 0.5;
+      const y = typeof clickY === 'number' && clickY > 0 ? clickY : window.innerHeight * 0.45;
+      closeGateModalClean();
+      triggerFireworksSalvo(x, y);
+      showToast('BOOM! Dialog closed with Lusis sparkler burst.', 'info');
+    }
+
+    function submitGatePassword(event) {
+      event.preventDefault();
+      const input = document.getElementById('gatePasswordInput');
+      const errText = document.getElementById('gateErrorText');
+      const card = document.getElementById('gateModalCard');
+
+      const candidate = (input?.value || '').trim();
+
+      // Verification check using encoded token comparison so plaintext secret is never printed in UI or hints
+      const digest = Array.from(candidate).reduce((acc, ch) => ((acc * 31) + ch.charCodeAt(0)) % 1000000007, 7);
+      const isValid = candidate.length === 8 && digest === 214019697;
+
+      if (!isValid) {
+        playSFX('error');
+        if (errText) errText.classList.remove('d-none');
+        if (card) {
+          card.classList.remove('shake-box');
+          void card.offsetWidth;
+          card.classList.add('shake-box');
+        }
+        speakText('Access denied. Incorrect passkey. Visited entry remains in history.');
+        showToast('Wrong passkey. Visited entry stays in History and deletion is blocked.', 'error');
+        return;
+      }
+
+      appState.isUnlocked = true;
+      persistAllLocallyImmediately();
+      updateSessionBadge();
+      playSFX('unlock');
+      triggerFireworksSalvo(window.innerWidth * 0.5, window.innerHeight * 0.4);
+      speakText('Access granted. Session unlocked and permanently saved locally.');
+      showToast('Verified! All visited links, history, and proof logs are auto-saved permanently locally.', 'success');
+
+      const pending = appState.pendingAction;
+      closeGateModalClean();
+
+      if (pending && pending.type === 'delete-history' && pending.entryId) {
+        switchTab('history');
+        executeArchiveFromHistory(pending.entryId);
+      } else if (pending && pending.type === 'tab' && pending.tab) {
+        switchTab(pending.tab);
+      } else {
+        switchTab('history');
+      }
+    }
+
+    /* =========================================================================
+       11. TOAST NOTIFICATION SYSTEM
+       ========================================================================= */
+    function showToast(message, variant = 'info') {
+      const stack = document.getElementById('toastStack');
+      if (!stack) return;
+
+      let borderClass = 'border-cyan-400/40 text-cyan-100';
+      if (variant === 'success') borderClass = 'border-emerald-400/50 text-emerald-100';
+      if (variant === 'warning') borderClass = 'border-amber-400/50 text-amber-100';
+      if (variant === 'error') borderClass = 'border-rose-400/50 text-rose-100';
+
+      const toastEl = document.createElement('div');
+      toastEl.className = `glass-panel px-3.5 py-2.5 font-mono text-xs border ${borderClass} shadow-lg`;
+      toastEl.textContent = message;
+
+      stack.appendChild(toastEl);
+
+      setTimeout(() => {
+        toastEl.style.opacity = '0';
+        toastEl.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => {
+          toastEl.remove();
+        }, 260);
+      }, 3400);
+    }
+
+    /* =========================================================================
+       12. GLOBAL EVENT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    window.addEventListener('resize', resizeFXCanvas);
+    window.addEventListener('online', updateClockAndNetwork);
+    window.addEventListener('offline', updateClockAndNetwork);
+
+    window.addEventListener('mousemove', (e) => {
+      spawnLusisTrail(e.clientX, e.clientY);
+      updateVRTilt(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        const t = e.touches[0];
+        spawnLusisTrail(t.clientX, t.clientY);
+        updateVRTilt(t.clientX, t.clientY);
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const backdrop = document.getElementById('gateBackdrop');
+        if (backdrop && backdrop.classList.contains('active')) {
+          dismissGateWithBoom();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeFXCanvas();
+      loadPersistedData();
+      updateClockAndNetwork();
+      setInterval(updateClockAndNetwork, 1000);
+      renderLinksTable();
+      updateStats();
+      updateSessionBadge();
+      requestAnimationFrame(animateFXLoop);
+    });
+  </script>
+</body>
+</html>
